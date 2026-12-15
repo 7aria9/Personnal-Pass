@@ -17,11 +17,19 @@ public partial class MainWindow : Window
     /// <summary>Verrouillage automatique après cette durée sans activité.</summary>
     private static readonly TimeSpan IdleLock = TimeSpan.FromMinutes(5);
 
+    /// <summary>Durée d'affichage d'un mot de passe révélé dans la liste.</summary>
+    private static readonly TimeSpan RevealDuration = TimeSpan.FromSeconds(10);
+
     private readonly VaultSession _session;
     private readonly ObservableCollection<VaultEntry> _items = [];
     private readonly ICollectionView _view;
     private readonly DispatcherTimer _idleTimer;
     private bool _locking;
+
+    /// <summary>Mots de passe actuellement affichés en clair dans la liste, avec leur minuterie de masquage.</summary>
+    private readonly Dictionary<TextBlock, RevealState> _reveals = [];
+
+    private sealed record RevealState(DispatcherTimer Timer, string Text, System.Windows.Media.Brush Foreground, System.Windows.Media.FontFamily Font);
 
     public MainWindow(VaultSession session)
     {
@@ -51,6 +59,7 @@ public partial class MainWindow : Window
 
     private void Reload(Guid? select = null)
     {
+        HideAllPasswords();
         _items.Clear();
         foreach (var entry in _session.Entries) _items.Add(entry);
         if (select is { } id)
@@ -224,6 +233,63 @@ public partial class MainWindow : Window
                 : $"{what} copié dans le presse-papiers.";
     }
 
+    // ------------------------------------------------------------------ affichage rapide du mot de passe
+
+    /// <summary>
+    /// Bouton « œil » d'une carte : affiche le mot de passe en clair pendant <see cref="RevealDuration"/>,
+    /// puis le masque. Un second clic le masque tout de suite.
+    /// </summary>
+    private void ShowPassword_Click(object sender, RoutedEventArgs e)
+    {
+        if (EntryFrom(sender) is not { } entry || sender is not DependencyObject button) return;
+        if (FindParent<ListBoxItem>(button) is not { } card
+            || FindDescendant<TextBlock>(card, t => t.Tag as string == "passwordText") is not { } text) return;
+
+        if (_reveals.ContainsKey(text))
+        {
+            HidePassword(text);
+            return;
+        }
+
+        var timer = new DispatcherTimer { Interval = RevealDuration };
+        timer.Tick += (_, _) => HidePassword(text);
+        _reveals[text] = new RevealState(timer, text.Text, text.Foreground, text.FontFamily);
+
+        text.Text = "🔑  " + entry.Password;
+        text.Foreground = (System.Windows.Media.Brush)FindResource("Text");
+        text.FontFamily = (System.Windows.Media.FontFamily)FindResource("MonoFont");
+        text.ToolTip = entry.Password;
+        timer.Start();
+        StatusText.Text = $"Mot de passe de « {entry.Name} » affiché pendant {RevealDuration.TotalSeconds:0} secondes.";
+    }
+
+    private void HidePassword(TextBlock text)
+    {
+        if (!_reveals.Remove(text, out var state)) return;
+        state.Timer.Stop();
+        text.Text = state.Text;
+        text.Foreground = state.Foreground;
+        text.FontFamily = state.Font;
+        text.ToolTip = null;
+    }
+
+    private void HideAllPasswords()
+    {
+        foreach (var text in _reveals.Keys.ToList()) HidePassword(text);
+    }
+
+    private static T? FindDescendant<T>(DependencyObject parent, Func<T, bool> match) where T : DependencyObject
+    {
+        var count = System.Windows.Media.VisualTreeHelper.GetChildrenCount(parent);
+        for (var i = 0; i < count; i++)
+        {
+            var child = System.Windows.Media.VisualTreeHelper.GetChild(parent, i);
+            if (child is T found && match(found)) return found;
+            if (FindDescendant(child, match) is { } deeper) return deeper;
+        }
+        return null;
+    }
+
     private static VaultEntry? EntryFrom(object sender) => (sender as FrameworkElement)?.DataContext as VaultEntry;
 
     // ------------------------------------------------------------------ sécurité
@@ -302,6 +368,7 @@ public partial class MainWindow : Window
     protected override void OnClosed(EventArgs e)
     {
         _idleTimer.Stop();
+        HideAllPasswords();
         SystemEvents.SessionSwitch -= OnSessionSwitch;
         SecureClipboard.ClearIfOurs();
         _items.Clear();
