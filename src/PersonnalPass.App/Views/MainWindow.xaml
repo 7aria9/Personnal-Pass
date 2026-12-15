@@ -36,10 +36,15 @@
                 <Border Tag="password" Grid.Column="2" CornerRadius="10" Padding="12,6" Margin="0,0,12,0" VerticalAlignment="Center"
                         Background="{StaticResource Surface2}" BorderBrush="{StaticResource Line}" BorderThickness="1"
                         Cursor="Hand" ToolTip="Clic droit pour copier le mot de passe">
-                    <TextBlock Text="🔑  ••••••••••" FontSize="13" Foreground="{StaticResource TextDim}" />
+                    <TextBlock Tag="passwordText" Text="🔑  ••••••••••" FontSize="13" Foreground="{StaticResource TextDim}"
+                               MaxWidth="260" TextTrimming="CharacterEllipsis" />
                 </Border>
 
                 <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button Style="{StaticResource GhostButton}" Click="ShowPassword_Click" Padding="8,6"
+                            ToolTip="Voir le mot de passe (10 secondes)">
+                        <TextBlock Style="{StaticResource IconGlyph}" Text="&#xE890;" />
+                    </Button>
                     <Button Style="{StaticResource GhostButton}" Click="CopyLogin_Click" ToolTip="Copier l'identifiant" Padding="8,6">
                         <TextBlock Style="{StaticResource IconGlyph}" Text="&#xE77B;" />
                     </Button>
