@@ -47,6 +47,16 @@ public class PasswordGeneratorTests
     }
 
     [Fact]
+    public void Special_only_uses_allowed_characters()
+    {
+        for (var i = 0; i < 500; i++)
+        {
+            var pwd = PasswordGenerator.Generate(new PasswordOptions(32, false, false, false, true));
+            Assert.All(pwd, c => Assert.Contains(c, "!@#$%^&*()"));
+        }
+    }
+
+    [Fact]
     public void Produces_different_values()
     {
         var set = Enumerable.Range(0, 100).Select(_ => PasswordGenerator.Generate(new PasswordOptions())).ToHashSet();
