@@ -21,7 +21,7 @@ public static class PasswordGenerator
     public const string UppercaseChars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
     public const string LowercaseChars = "abcdefghijklmnopqrstuvwxyz";
     public const string DigitChars = "0123456789";
-    public const string SpecialChars = "!@#$%^&*()-_=+[]{};:,.?/~";
+    public const string SpecialChars = "!@#$%^&*()";
 
     /// <summary>
     /// Génère un mot de passe contenant au moins un caractère de chaque famille cochée.
